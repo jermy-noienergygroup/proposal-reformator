@@ -405,7 +405,7 @@ export function parsePages(pages) {
   let last = null;
   for (const page of pages) {
     let type = classify(page);
-    // a page with no recognisable heading that follows materials/terms/formulas continues it
+    // a page with no recognizable heading that follows materials/terms/formulas continues it
     if (type === 'unknown' && ['materials', 'terms', 'formulas'].includes(last)) type = last;
     model.pageTypes.push(type);
     try {

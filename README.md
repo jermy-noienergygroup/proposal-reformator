@@ -36,7 +36,7 @@ The PDF is read and rebuilt **in the browser on your device**. Nothing is upload
 | `tools/reformat.mjs` | Command-line version, for batches |
 | `test/` | Tests (`node test/run.mjs`, no installs). The sample uses a real proposal's layout with the customer details replaced. |
 
-If the proposal tool changes its layout, the parser may stop recognising a section. The page will say so; send a sample PDF and update `js/parse.js`.
+If the proposal tool changes its layout, the parser may stop recognizing a section. The page will say so; send a sample PDF and update `js/parse.js`.
 
 ## Setup: publish the web page (free)
 
