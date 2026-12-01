@@ -8,7 +8,7 @@ Turns a proposal PDF from the current proposal tool into a NOI Energy Group bran
 2. Choose the proposal PDF, or drop it on the page.
 3. Read the box that appears:
    - **Ready**: every page was read and every figure from the original is in the new version.
-   - **Check before sending**: something needs a look (a page it didn't recognise, a page that's too full, a fixture row with no quantity, or a figure it couldn't find).
+   - **Check before sending**: something needs a look (a page it didn't recognize, a page that's too full, a fixture row with no quantity, or a figure it couldn't find).
 4. Click **Save as PDF**. In the print window choose *Save as PDF*; turn on *Background graphics* if it's off. The file name defaults to the original name plus " - NOI".
 
 The PDF is read and rebuilt **in the browser on your device**. Nothing is uploaded, so customer proposals never end up in this repo or on a server. Works best in Chrome or Edge on a computer; phones work too.
@@ -20,7 +20,7 @@ The PDF is read and rebuilt **in the browser on your device**. Nothing is upload
 - Price columns (Each / Total / Labor) are hidden when every row is "-". If any row has a price, the column shows.
 - When the project cost is $0, the four summary cards show Project cost, Annual savings, 20-year savings and Energy reduction instead of payback and ROI (which read 0.0 on no-cost jobs). The payback and ROI rows are still in the table below.
 - Long fixture lists and long terms flow onto extra pages automatically.
-- A page it doesn't recognise is kept as plain text under "Additional information" and flagged, so nothing is dropped silently.
+- A page it doesn't recognize is kept as plain text under "Additional information" and flagged, so nothing is dropped silently.
 
 ## How it works
 

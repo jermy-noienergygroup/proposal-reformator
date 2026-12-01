@@ -13,7 +13,7 @@ const model = parsePages(pages);
 const html = renderProposal(model);
 const text = html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&middot;/g, '·');
 
-test('every page recognised', () => {
+test('every page recognized', () => {
   assert.deepEqual(model.pageTypes, ['cover', 'letter', 'summary', 'cashflow', 'waiting', 'savings', 'environment', 'formulas', 'materials', 'terms']);
   assert.equal(model.extra.length, 0);
   assert.deepEqual(model.warnings, []);

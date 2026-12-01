@@ -3,7 +3,7 @@
 //
 // The parser reads text only (the old headings are pictures). It finds each
 // page by what is on it, not by page number, so proposals with extra fixture
-// or terms pages still work. Any page it does not recognise is kept as plain
+// or terms pages still work. Any page it does not recognize is kept as plain
 // text under "Additional information", so nothing is silently dropped.
 
 const HEADER_MIN_Y = 715; // repeated company address in the top right
@@ -92,7 +92,7 @@ const num = (s) => {
   return v;
 };
 
-// ---------- page recognisers ----------
+// ---------- page recognizers ----------
 
 const has = (page, re) => page.items.some((it) => re.test(it.str));
 
@@ -424,7 +424,7 @@ export function parsePages(pages) {
           const lines = bodyLines(page);
           if (lines.length) {
             model.extra.push({ page: page.n, paragraphs: paragraphs(lines) });
-            model.warnings.push(`Page ${page.n} wasn't recognised; its text is kept under "Additional information". Check it.`);
+            model.warnings.push(`Page ${page.n} wasn't recognized; its text is kept under "Additional information". Check it.`);
           }
         }
       }
