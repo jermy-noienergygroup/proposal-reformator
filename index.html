@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Sora:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/proposal.css">
+<link rel="stylesheet" href="css/proposal.css" id="css">
+<script>document.getElementById("css").href = "css/proposal.css?v=" + Date.now();</script>
 <style>
   body { margin: 0; background: #f1f6fa; color: #0a2540; font: 400 16px/24px "Figtree", "Helvetica Neue", Arial, sans-serif; }
   .app-bar { background: #fff; border-bottom: 1px solid #d3dfe9; }
@@ -110,10 +111,24 @@
 <div class="preview"><div class="pages" id="pages"></div></div>
 
 <script type="module">
-  import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-  import { readPdfPages, parsePages, sourceTokens } from './js/parse.js';
-  import { renderProposal } from './js/render.js';
-  import { fitProposal, missingFigures } from './js/checks.js';
+  // Our own scripts are fetched fresh every time (?v=...), so a browser can't mix
+  // a new page with an older cached script after an update. pdf.js never changes.
+  const v = Date.now();
+  let pdfjs, readPdfPages, parsePages, sourceTokens, renderProposal, fitProposal, missingFigures;
+  try {
+    [pdfjs, { readPdfPages, parsePages, sourceTokens }, { renderProposal }, { fitProposal, missingFigures }] = await Promise.all([
+      import('./vendor/pdfjs/pdf.min.mjs'),
+      import(`./js/parse.js?v=${v}`),
+      import(`./js/render.js?v=${v}`),
+      import(`./js/checks.js?v=${v}`),
+    ]);
+  } catch (err) {
+    console.error(err);
+    const st = document.getElementById('status');
+    st.innerHTML = '<div class="warn"><strong>The page didn\'t load properly.</strong> Refresh the page and try again. If it keeps happening, check your internet connection.</div>';
+    st.classList.remove('hidden');
+    throw err;
+  }
 
   pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
 
