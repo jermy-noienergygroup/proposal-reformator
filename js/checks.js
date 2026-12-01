@@ -4,9 +4,17 @@
 export function overflowPages() {
   return [...document.querySelectorAll('.page')]
     .map((p, i) => {
+      const title = p.querySelector('.cover-title');
+      const meta = p.querySelector('.cover-meta');
+      if (title && meta) return title.getBoundingClientRect().bottom > meta.getBoundingClientRect().top - 8 ? i + 1 : null;
       const body = p.querySelector('.pg-body');
       const foot = p.querySelector('.pg-foot');
       if (!body || !foot) return null;
+      const pr = p.getBoundingClientRect();
+      const wide = [...p.querySelectorAll('*')].some((el) => el.getBoundingClientRect().right > pr.right - 20 && !el.closest('.end-band, .cover-band, .tilegrid'));
+      if (wide) return i + 1;
+      const card = [...body.querySelectorAll('.card table')].some((t) => t.getBoundingClientRect().right > t.closest('.card').getBoundingClientRect().right + 1);
+      if (card) return i + 1;
       const last = [...body.querySelectorAll('*')]
         .filter((el) => !el.closest('.end-band'))
         .reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);

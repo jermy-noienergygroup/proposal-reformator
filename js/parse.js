@@ -300,6 +300,29 @@ function parseFormulas(page, model) {
   model.formulas = { sections };
 }
 
+// Split a text item that runs across a column edge, at the space nearest the edge.
+// Character positions are estimated from the item's width. For number columns
+// (Qty, Watts...) the split must leave a value that starts with a digit or "-".
+function splitAcrossColumns(it, colX, columns) {
+  const str = it.str.trim();
+  const edge = colX.findIndex((x, i) => i > 0 && it.x < x - 3 && it.x + it.w > x + 2);
+  if (edge === -1 || str.length < 2) return [it];
+  const cw = it.w / str.length;
+  const numeric = /^(qty|watts|each|total|labor)$/i.test(columns[edge] || '');
+  let best = -1;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] !== ' ') continue;
+    const tail = str.slice(i + 1).trim();
+    if (!tail || (numeric && !/^[-\d$]/.test(tail))) continue;
+    if (best === -1 || Math.abs(it.x + cw * (i + 1) - colX[edge]) < Math.abs(it.x + cw * (best + 1) - colX[edge])) best = i;
+  }
+  if (best === -1) return [it];
+  const headW = cw * best;
+  const head = { ...it, str: str.slice(0, best).trim(), w: headW };
+  const tail = { ...it, str: str.slice(best + 1).trim(), x: Math.max(it.x + cw * (best + 1), colX[edge]), w: it.w - cw * (best + 1) };
+  return [head, ...splitAcrossColumns(tail, colX, columns)];
+}
+
 function parseMaterials(page, model) {
   const lines = bodyLines(page);
   model.materials ||= { tables: [] };
@@ -322,8 +345,9 @@ function parseMaterials(page, model) {
     }
     if (!cur || !cur.colX.length) continue;
     const row = cur.colX.map(() => '');
-    // use raw text items here: a long fixture name can run right up to the Qty column
-    for (const c of l.items) {
+    // use raw text items here: a long fixture name can run right up to the Qty column,
+    // and pdf.js may even join the two into one item ("Highbay ... F54T5/HO 180"), so split those
+    for (const c of l.items.flatMap((it) => splitAcrossColumns(it, cur.colX, cur.columns))) {
       let idx = 0;
       cur.colX.forEach((x, i) => { if (c.x >= x - 3) idx = i; });
       const s = c.str.trim();
@@ -413,6 +437,12 @@ export function parsePages(pages) {
   if (!model.meta.proposalNumber) {
     const foot = pages.flatMap((p) => p.items).find((it) => /^Proposal:/.test(it.str));
     if (foot) model.meta.proposalNumber = foot.str.replace(/^Proposal:\s*/, '');
+  }
+  for (const t of model.materials?.tables || []) {
+    const qi = t.columns.findIndex((c) => /^qty$/i.test(c));
+    t.rows.forEach((r) => {
+      if (qi >= 0 && r[1] && !/\d/.test(r[qi] || '')) model.warnings.push(`${t.title}: no quantity found for "${r[1]}". Check the fixture total.`);
+    });
   }
   for (const key of ['letter', 'summary', 'materials', 'terms']) {
     if (!model[key]) model.warnings.push(`No ${key} page found in this PDF.`);

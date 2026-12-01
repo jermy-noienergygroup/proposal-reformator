@@ -53,6 +53,30 @@ test('fixture rows keep wrapped names and quantities', () => {
   assert.deepEqual(proposed.rows[1].slice(0, 4), ['Warehouses', '4ft LED Strip Light w/ Motion Sensors', '18', '30 W']);
 });
 
+test('fixture name and quantity joined in one text piece are split (Burlington case)', () => {
+  const copy = JSON.parse(JSON.stringify(pages));
+  const mat = copy.find((p) => p.items.some((it) => it.str === 'Existing Fixtures'));
+  // join "8FT Strip F96T12 75W 2L" and its Qty "18" into one item, like pdf.js does when they nearly touch
+  const name = mat.items.find((it) => it.str === '8FT Strip F96T12 75W 2L');
+  const qtyIdx = mat.items.findIndex((it) => it.str === '18' && Math.abs(it.y - name.y) < 1);
+  const qty = mat.items[qtyIdx];
+  name.str = '8FT Strip F96T12 75W 2L 18';
+  name.w = qty.x + qty.w - name.x;
+  mat.items.splice(qtyIdx, 1);
+  const m = parsePages(copy);
+  const existing = m.materials.tables.find((t) => /Existing/.test(t.title));
+  assert.deepEqual(existing.rows[1], ['Warehouses', '8FT Strip F96T12 75W 2L', '18', '173 W']);
+  assert.deepEqual(m.warnings, []);
+});
+
+test('a blank quantity is flagged', () => {
+  const copy = JSON.parse(JSON.stringify(pages));
+  const mat = copy.find((p) => p.items.some((it) => it.str === 'Existing Fixtures'));
+  mat.items = mat.items.filter((it) => it.str !== '68' || it.y < 500);
+  const m = parsePages(copy);
+  assert.ok(m.warnings.some((w) => /no quantity found for "2x4 Troffer F40T12 4L"/.test(w)));
+});
+
 test('terms are kept word for word', () => {
   const items = model.terms.blocks.filter((b) => b.type === 'item');
   assert.equal(items.length, 7);

@@ -135,7 +135,7 @@ function cover(ctx) {
   return `<section class="page cover">
   <img class="cover-logo" src="${ctx.logo}" alt="NOI Energy Group">
   ${tileGrid(COVER_TILES, 8, 10)}
-  <div class="cover-title">
+  <div class="cover-title${(c.company || '').length > 40 ? ' is-xlong' : (c.company || '').length > 14 ? ' is-long' : ''}">
     <div class="eyebrow">Lighting proposal</div>
     <h1>LED lighting upgrade for ${esc(c.company || 'your building')}</h1>
     ${bars(true)}
