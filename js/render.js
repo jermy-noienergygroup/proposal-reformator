@@ -292,6 +292,7 @@ function materialsPages(ctx) {
 }
 
 function termsPages(ctx) {
+  const LIMIT = ctx.termsLimit;
   const T = ctx.model.terms;
   const company = ctx.model.meta.customer.company;
   const blockHtml = (b) => (b.type === 'item'
@@ -300,7 +301,6 @@ function termsPages(ctx) {
   // split long terms over several pages (rough character budget)
   const pages = [[]];
   let used = 0;
-  const LIMIT = 4600;
   for (const b of T.blocks) {
     const len = (b.text || b.body || '').length + 120;
     if (used + len > LIMIT && pages[pages.length - 1].length) { pages.push([]); used = 0; }
@@ -330,10 +330,12 @@ function extraPages(ctx) {
   return ctx.model.extra.map((e) => shell(ctx, { title: 'Additional information', body: `<div class="letter">${e.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` }));
 }
 
-export function renderProposal(model, { logo = 'assets/noi-logo.svg', logoDark = 'assets/noi-logo-on-dark.svg' } = {}) {
+// termsLimit: rough characters per terms page. The page lowers it and re-renders
+// when the measured terms page is too full (see fitProposal).
+export function renderProposal(model, { logo = 'assets/noi-logo.svg', logoDark = 'assets/noi-logo-on-dark.svg', termsLimit = 4600 } = {}) {
   const c = model.meta.customer;
   const ctx = {
-    model, logo, logoDark,
+    model, logo, logoDark, termsLimit,
     projectLine: [c.company, c.address[0]].filter(Boolean).join(' · ') || 'Lighting proposal',
   };
   const pages = [cover(ctx)];

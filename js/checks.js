@@ -33,3 +33,19 @@ export function missingFigures(sourceStrings, outText) {
     .filter((t) => !/^(\d|\d\d|20\d\d)$/.test(t)) // years and small counters (chart axes, list numbers)
     .filter((t) => !text.includes(t));
 }
+
+// Render into `container`, then measure. If the terms page is too full, move
+// more of the terms onto a next page and try again. Runs in the browser.
+export async function fitProposal(container, model, renderProposal) {
+  let termsLimit = 4600;
+  for (let tries = 0; tries < 6; tries++) {
+    container.innerHTML = renderProposal(model, { termsLimit });
+    await document.fonts.ready;
+    await Promise.all([...container.querySelectorAll('img')].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+    const pages = [...container.querySelectorAll('.page')];
+    const bad = overflowPages();
+    if (!bad.some((n) => pages[n - 1]?.classList.contains('p-terms'))) return bad;
+    termsLimit -= 500;
+  }
+  return overflowPages();
+}

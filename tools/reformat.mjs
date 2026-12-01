@@ -68,8 +68,17 @@ if (!hasBrandFonts) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-// Layout check: content that runs past the bottom of its page
-for (const n of await page.evaluate(overflowPages)) model.warnings.push(`Page ${n} of the new proposal is too full; check it.`);
+// Layout: re-render with the terms split over more pages until nothing is too full
+let tooFull = await page.evaluate(overflowPages);
+for (let limit = 4100; limit >= 2100 && tooFull.length; limit -= 500) {
+  const termsPages = await page.evaluate(() => [...document.querySelectorAll('.page')].map((p) => p.classList.contains('p-terms')));
+  if (!tooFull.some((n) => termsPages[n - 1])) break;
+  const again = renderProposal(model, { termsLimit: limit });
+  await page.evaluate((h) => { document.querySelector('.pages').innerHTML = h; }, again);
+  await page.evaluate(() => Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })))));
+  tooFull = await page.evaluate(overflowPages);
+}
+for (const n of tooFull) model.warnings.push(`Page ${n} of the new proposal is too full; check it.`);
 
 // Content check: every figure in the original appears in the new version
 const missing = missingFigures(sourceTokens(pages), await page.evaluate(() => document.body.innerText));

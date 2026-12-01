@@ -68,7 +68,7 @@
   import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
   import { readPdfPages, parsePages, sourceTokens } from './js/parse.js';
   import { renderProposal } from './js/render.js';
-  import { overflowPages, missingFigures } from './js/checks.js';
+  import { fitProposal, missingFigures } from './js/checks.js';
 
   pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
 
@@ -88,12 +88,10 @@
       const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
       const pages = await readPdfPages(doc);
       const model = parsePages(pages);
-      $('pages').innerHTML = renderProposal(model);
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })));
+      const tooFull = await fitProposal($('pages'), model, renderProposal);
 
       const warnings = [...model.warnings];
-      for (const n of overflowPages()) warnings.push(`Page ${n} of the new proposal is too full. Check it before sending.`);
+      for (const n of tooFull) warnings.push(`Page ${n} of the new proposal is too full. Check it before sending.`);
       const missing = missingFigures(sourceTokens(pages), $('pages').innerText);
       if (missing.length) warnings.push(`These figures from the original weren't found in the new version: ${missing.join(', ')}`);
 
