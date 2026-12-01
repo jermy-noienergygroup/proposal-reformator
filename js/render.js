@@ -41,20 +41,24 @@ function seeded(str) {
   };
 }
 export function barPattern(seed, { greenLed = false } = {}) {
+  // 6 or 7 pills. The whole row is always 136px wide (pills + 4px gaps).
   const rnd = seeded(seed);
-  const TOTAL = 116, MIN = 6, MAX = 38;
+  const n = rnd() < 0.5 ? 6 : 7;
+  const TOTAL = 136 - 4 * (n - 1), MIN = 6, MAX = 38;
   let w;
   for (let tries = 0; tries < 50; tries++) {
-    const raw = Array.from({ length: 6 }, () => 0.25 + rnd());
+    const raw = Array.from({ length: n }, () => 0.25 + rnd());
     const sum = raw.reduce((a, b) => a + b, 0);
     w = raw.map((r) => Math.round((r / sum) * TOTAL));
     w[w.length - 1] += TOTAL - w.reduce((a, b) => a + b, 0);
     if (w.every((x) => x >= MIN && x <= MAX)) break;
   }
+  // blue is usually a minority; about 1 row in 5 is half blue or more
   const r = rnd();
-  let blue = r < 0.12 ? 1 : r < 0.8 ? 2 : r < 0.93 ? 3 : 4; // ~1 in 5 rows is half blue or more
+  const half = Math.ceil(n / 2);
+  let blue = r < 0.12 ? 1 : r < 0.78 ? 2 : r < 0.92 ? half : half + 1;
   if (greenLed) blue = Math.min(blue, 2);
-  const idx = [0, 1, 2, 3, 4, 5].sort(() => rnd() - 0.5).slice(0, blue);
+  const idx = Array.from({ length: n }, (_, i) => i).sort(() => rnd() - 0.5).slice(0, blue);
   return w.map((width, i) => ({ width, color: idx.includes(i) ? 'blue' : 'green' }));
 }
 const bars = (seed, lg = false, opts) => `<div class="noi-bars${lg ? ' noi-bars--lg' : ''}" aria-hidden="true">${barPattern(seed, opts)
