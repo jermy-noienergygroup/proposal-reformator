@@ -1,0 +1,5 @@
+node_modules
+.render-*.html
+# never commit customer proposals
+*.pdf
+output/

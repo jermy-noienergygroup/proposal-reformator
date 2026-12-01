@@ -1,0 +1,16 @@
+{
+  "name": "proposal-reformator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turns proposals from the current proposal tool into NOI Energy Group branded PDFs.",
+  "type": "module",
+  "scripts": {
+    "test": "node test/run.mjs",
+    "reformat": "node tools/reformat.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.2.108",
+    "playwright": "^1.63.0"
+  },
+  "license": "UNLICENSED"
+}

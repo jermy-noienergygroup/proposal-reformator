@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal reformatter · NOI Energy Group</title>
+<link rel="icon" href="assets/noi-logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Sora:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/proposal.css">
+<style>
+  body { margin: 0; background: #f1f6fa; color: #0a2540; font: 400 16px/24px "Figtree", "Helvetica Neue", Arial, sans-serif; }
+  .app-bar { background: #fff; border-bottom: 1px solid #d3dfe9; }
+  .app-bar .in { max-width: 880px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; gap: 16px; }
+  .app-bar img { height: 40px; }
+  .app-bar h1 { font: 700 18px/24px "Sora", "Helvetica Neue", Arial, sans-serif; margin: 0; }
+  main.tool { max-width: 880px; margin: 0 auto; padding: 32px 24px 8px; }
+  .drop { display: block; background: #fff; border: 2px dashed #6b8399; border-radius: 16px; padding: 40px 24px; text-align: center; cursor: pointer; }
+  .drop.over { border-color: #0071bc; background: #f7fbfe; }
+  .drop h2 { font: 700 22px/28px "Sora", "Helvetica Neue", Arial, sans-serif; margin: 0 0 8px; }
+  .drop p { margin: 0 0 16px; color: #4a6074; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border-radius: 8px; border: 2px solid transparent; font: 600 15px/20px "Figtree", "Helvetica Neue", Arial, sans-serif; cursor: pointer; text-decoration: none; }
+  .btn:hover { filter: brightness(.92); }
+  .btn:focus-visible { outline: 2px solid #0071bc; outline-offset: 2px; }
+  .btn-primary { background: #0071bc; color: #fff; }
+  .btn-outline { background: transparent; color: #0071bc; border-color: #6b8399; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0 0 16px; }
+  .status { margin: 16px 0; }
+  .note { font-size: 14px; color: #4a6074; }
+  .warn { background: #fff; border: 1px solid #d3dfe9; border-left: 4px solid #b3261e; border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }
+  .warn strong { color: #b3261e; }
+  .warn ul { margin: 6px 0 0; padding-left: 20px; }
+  .ok { background: #fff; border: 1px solid #d3dfe9; border-left: 4px solid #39b54a; border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }
+  .ok strong { color: #1f7a2e; }
+  .hidden { display: none !important; }
+  /* scale the Letter pages down on small screens */
+  .preview { overflow-x: auto; }
+  @media screen and (max-width: 860px) { .preview .pages { zoom: calc(100vw / 880px); } }
+</style>
+</head>
+<body>
+<header class="app-bar no-print"><div class="in">
+  <img src="assets/noi-logo.svg" alt="NOI Energy Group">
+  <h1>Proposal reformatter</h1>
+</div></header>
+
+<main class="tool no-print">
+  <label class="drop" id="drop">
+    <h2>Choose a proposal PDF</h2>
+    <p>Pick the PDF from the proposal tool, or drop it here. It's reformatted on this device; nothing is uploaded.</p>
+    <span class="btn btn-primary">Choose PDF</span>
+    <input type="file" id="file" accept="application/pdf,.pdf" class="hidden">
+  </label>
+
+  <div id="status" class="status note hidden"></div>
+  <div id="report" class="hidden"></div>
+  <div id="actions" class="actions hidden">
+    <button class="btn btn-primary" id="save">Save as PDF</button>
+    <button class="btn btn-outline" id="again">Reformat another</button>
+    <span class="note">In the print window, choose <strong>Save as PDF</strong>, and turn on <strong>Background graphics</strong> if it's off.</span>
+  </div>
+</main>
+
+<div class="preview"><div class="pages" id="pages"></div></div>
+
+<script type="module">
+  import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
+  import { readPdfPages, parsePages, sourceTokens } from './js/parse.js';
+  import { renderProposal } from './js/render.js';
+  import { overflowPages, missingFigures } from './js/checks.js';
+
+  pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const drop = $('drop'), fileInput = $('file');
+  let outName = 'proposal';
+
+  const show = (el, on = true) => el.classList.toggle('hidden', !on);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  async function handle(file) {
+    if (!file) return;
+    show($('report'), false); show($('actions'), false);
+    $('pages').innerHTML = '';
+    $('status').textContent = `Reading ${file.name}…`; show($('status'));
+    try {
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      const pages = await readPdfPages(doc);
+      const model = parsePages(pages);
+      $('pages').innerHTML = renderProposal(model);
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })));
+
+      const warnings = [...model.warnings];
+      for (const n of overflowPages()) warnings.push(`Page ${n} of the new proposal is too full. Check it before sending.`);
+      const missing = missingFigures(sourceTokens(pages), $('pages').innerText);
+      if (missing.length) warnings.push(`These figures from the original weren't found in the new version: ${missing.join(', ')}`);
+
+      $('report').innerHTML = warnings.length
+        ? `<div class="warn"><strong>Check before sending</strong><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`
+        : `<div class="ok"><strong>Ready.</strong> All ${pages.length} pages were read and every figure from the original is in the new version.</div>`;
+      show($('report')); show($('actions')); show($('status'), false);
+      outName = file.name.replace(/\.pdf$/i, '') + ' - NOI';
+    } catch (err) {
+      console.error(err);
+      $('status').innerHTML = `<div class="warn"><strong>Couldn't read this PDF.</strong> ${esc(err.message || err)}. Make sure it's a proposal exported from the proposal tool.</div>`;
+    }
+  }
+
+  fileInput.addEventListener('change', () => handle(fileInput.files[0]));
+  ['dragenter', 'dragover'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (ev) => handle(ev.dataTransfer.files[0]));
+
+  $('save').addEventListener('click', () => {
+    const t = document.title;
+    document.title = outName; // becomes the suggested file name
+    window.print();
+    document.title = t;
+  });
+  $('again').addEventListener('click', () => { fileInput.value = ''; $('pages').innerHTML = ''; show($('report'), false); show($('actions'), false); window.scrollTo(0, 0); fileInput.click(); });
+</script>
+</body>
+</html>
