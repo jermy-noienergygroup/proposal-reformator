@@ -143,7 +143,7 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 .cover-logo { width: 190px; height: auto; }
 .cover-art { position: absolute; right: 48px; top: 48px; width: 360px; }
 .cover-art .tilegrid { width: 360px; height: auto; display: block; }
-.cover-caption { display: flex; gap: 10px; align-items: baseline; margin-top: 12px; font-size: 11.5px; line-height: 16px; color: var(--ink-muted); }
+.cover-caption { display: flex; gap: 8px; align-items: baseline; margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .cover-pct { font: 700 22px/24px var(--font-display); color: var(--green-text); white-space: nowrap; }
 .cover-sub { margin: 0 !important; font-size: 16px; line-height: 23px; color: var(--ink-muted); }
 .cover-title { margin-top: 250px; width: 316px; display: flex; flex-direction: column; gap: 16px; }

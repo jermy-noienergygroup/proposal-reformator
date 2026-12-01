@@ -219,7 +219,7 @@ function cover(ctx) {
   <img class="cover-logo" src="${ctx.logo}" alt="NOI Energy Group">
   <div class="cover-art">
     ${tileGrid(tiles, 8, 10)}
-    ${isNaN(pct) ? '' : `<div class="cover-caption"><span class="cover-pct">${esc(reduction)}</span><span>less energy. The green tiles show the share of lighting energy this upgrade saves.</span></div>`}
+    ${isNaN(pct) ? '' : `<div class="cover-caption"><span class="cover-pct">${esc(reduction)}</span><span>less energy</span></div>`}
   </div>
   <div class="cover-title">
     <div class="eyebrow">Lighting proposal</div>

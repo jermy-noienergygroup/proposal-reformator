@@ -19,6 +19,8 @@ The PDF is read and rebuilt **in the browser on your device**. Nothing is upload
 - **All figures and the terms are copied word for word** from the original. The only text added: page titles in sentence case, small labels ("Prepared for", "Savings missed by waiting", "Accepted for …"), and a computed **Total fixtures** count on the materials page.
 - Price columns (Each / Total / Labor) are hidden when every row is "-". If any row has a price, the column shows.
 - When the project cost is $0, the four summary cards show Project cost, Annual savings, 20-year savings and Energy reduction instead of payback and ROI (which read 0.0 on no-cost jobs). The payback and ROI rows are still in the table below.
+- The cover leads with the annual savings ("Save $37,714 a year"), and its ceiling tiles show the energy reduction: the green share of the tiles matches the percentage.
+- Light-bar rows under each page title vary (6 or 7 pills, mostly green). Each row is worked out from the proposal number and page, so re-running a proposal gives the same result.
 - Long fixture lists and long terms flow onto extra pages automatically.
 - A page it doesn't recognize is kept as plain text under "Additional information" and flagged, so nothing is dropped silently.
 
