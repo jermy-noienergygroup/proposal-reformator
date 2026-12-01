@@ -17,6 +17,7 @@
   .app-bar h1 { font: 700 18px/24px "Sora", "Helvetica Neue", Arial, sans-serif; margin: 0; }
   main.tool { max-width: 880px; margin: 0 auto; padding: 32px 24px 8px; }
   .drop { display: block; background: #fff; border: 2px dashed #6b8399; border-radius: 16px; padding: 40px 24px; text-align: center; cursor: pointer; }
+  .drop { margin-bottom: 16px; }
   .drop.over { border-color: #0071bc; background: #f7fbfe; }
   .drop h2 { font: 700 22px/28px "Sora", "Helvetica Neue", Arial, sans-serif; margin: 0 0 8px; }
   .drop p { margin: 0 0 16px; color: #4a6074; }
@@ -33,8 +34,8 @@
   .warn ul { margin: 6px 0 0; padding-left: 20px; }
   .ok { background: #fff; border: 1px solid #d3dfe9; border-left: 4px solid #39b54a; border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }
   .ok strong { color: #1f7a2e; }
-  .intro { margin: 0 0 24px; }
-  .intro .lead { font-size: 18px; line-height: 28px; margin: 0 0 20px; }
+  .intro { margin: 24px 0; }
+  .lead { font-size: 18px; line-height: 28px; margin: 0 0 20px; }
   .info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .info section { background: #fff; border: 1px solid #d3dfe9; border-radius: 16px; padding: 18px 20px; }
   .info h3 { font: 600 16px/22px "Sora", "Helvetica Neue", Arial, sans-serif; margin: 0 0 8px; }
@@ -55,14 +56,32 @@
 </div></header>
 
 <main class="tool no-print">
-  <div class="intro">
-    <p class="lead">Turns a proposal from our proposal tool into a NOI Energy Group branded PDF, ready to send to the customer.</p>
+  <p class="lead">Turns a proposal from our proposal tool into a NOI Energy Group branded PDF, ready to send to the customer.</p>
+
+
+  <label class="drop" id="drop">
+    <h2>Choose a proposal PDF</h2>
+    <p>Pick the PDF exported from the proposal tool, or drop it here.</p>
+    <span class="btn btn-primary">Choose PDF</span>
+    <input type="file" id="file" accept="application/pdf,.pdf" class="hidden">
+  </label>
+
+  <div id="status" class="status note hidden"></div>
+  <div id="report" class="hidden"></div>
+  <div id="actions" class="actions hidden">
+    <button class="btn btn-primary" id="save">Save as PDF</button>
+    <button class="btn btn-outline" id="again">Reformat another</button>
+    <span class="note">In the print window, choose <strong>Save as PDF</strong>, and turn on <strong>Background graphics</strong> if it's off.</span>
+  </div>
+
+  <div class="intro" id="intro">
+    
     <div class="info">
       <section>
         <h3>How it works</h3>
         <ol>
           <li>Export the proposal PDF from the proposal tool as usual.</li>
-          <li>Choose it below. The new version appears in a few seconds.</li>
+          <li>Choose it above. The new version appears in a few seconds.</li>
           <li>Read the check box, look over the pages, then click <strong>Save as PDF</strong>.</li>
         </ol>
       </section>
@@ -86,20 +105,6 @@
     <p class="privacy">The PDF is read and rebuilt on this device. Nothing is uploaded or saved anywhere. Works best in Chrome or Edge on a computer.</p>
   </div>
 
-  <label class="drop" id="drop">
-    <h2>Choose a proposal PDF</h2>
-    <p>Pick the PDF exported from the proposal tool, or drop it here.</p>
-    <span class="btn btn-primary">Choose PDF</span>
-    <input type="file" id="file" accept="application/pdf,.pdf" class="hidden">
-  </label>
-
-  <div id="status" class="status note hidden"></div>
-  <div id="report" class="hidden"></div>
-  <div id="actions" class="actions hidden">
-    <button class="btn btn-primary" id="save">Save as PDF</button>
-    <button class="btn btn-outline" id="again">Reformat another</button>
-    <span class="note">In the print window, choose <strong>Save as PDF</strong>, and turn on <strong>Background graphics</strong> if it's off.</span>
-  </div>
 </main>
 
 <div class="preview"><div class="pages" id="pages"></div></div>
@@ -138,7 +143,7 @@
       $('report').innerHTML = warnings.length
         ? `<div class="warn"><strong>Check before sending</strong><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`
         : `<div class="ok"><strong>Ready.</strong> All ${pages.length} pages were read and every figure from the original is in the new version.</div>`;
-      show($('report')); show($('actions')); show($('status'), false);
+      show($('report')); show($('actions')); show($('status'), false); show($('intro'), false);
       outName = file.name.replace(/\.pdf$/i, '') + ' - NOI';
     } catch (err) {
       console.error(err);
@@ -157,7 +162,7 @@
     window.print();
     document.title = t;
   });
-  $('again').addEventListener('click', () => { fileInput.value = ''; $('pages').innerHTML = ''; show($('report'), false); show($('actions'), false); window.scrollTo(0, 0); fileInput.click(); });
+  $('again').addEventListener('click', () => { show($('intro')); fileInput.value = ''; $('pages').innerHTML = ''; show($('report'), false); show($('actions'), false); window.scrollTo(0, 0); fileInput.click(); });
 </script>
 </body>
 </html>
