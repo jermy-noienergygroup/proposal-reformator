@@ -166,18 +166,32 @@ function kvTable(rows, { totals = /^total (annual|savings|cost)/i } = {}) {
 // The cover ceiling carries the project: the share of tiles switched on (green)
 // matches the energy reduction, plus one glow tile, the "switched on" moment.
 function dataTiles(reductionPct, seed) {
+  // Green tiles = the energy reduction (their area matches the percentage).
+  // Of the rest: one glow tile, about a quarter blue/navy for the brand mix,
+  // and the remainder pale, so "unlit" still reads as most of what's left.
   const rnd = seeded(seed);
   const tiles = COVER_TILES.map(([c, r, w, h]) => [c, r, w, h, 'tile']);
-  const total = tiles.reduce((a, t) => a + t[2] * t[3], 0);
+  const area = (t) => t[2] * t[3];
+  const total = tiles.reduce((a, t) => a + area(t), 0);
   const target = Math.round((reductionPct / 100) * total);
   const order = tiles.map((_, i) => i).sort(() => rnd() - 0.5);
   let lit = 0;
   for (const i of order) {
-    const area = tiles[i][2] * tiles[i][3];
-    if (Math.abs(lit + area - target) <= Math.abs(lit - target)) { tiles[i][4] = 'green'; lit += area; }
+    if (Math.abs(lit + area(tiles[i]) - target) <= Math.abs(lit - target)) { tiles[i][4] = 'green'; lit += area(tiles[i]); }
   }
-  const small = order.find((i) => tiles[i][4] === 'green' && tiles[i][2] * tiles[i][3] === 2);
-  if (small != null) tiles[small][4] = 'glow';
+  const rest = order.filter((i) => tiles[i][4] === 'tile');
+  const glow = rest.find((i) => area(tiles[i]) === 2);
+  if (glow != null) tiles[glow][4] = 'glow';
+  const restArea = rest.reduce((a, i) => a + area(tiles[i]), 0);
+  let accent = 0;
+  const accentTarget = Math.max(2, Math.round(restArea * 0.25));
+  let k = 0;
+  for (const i of rest) {
+    if (i === glow || accent >= accentTarget) continue;
+    if (accent + area(tiles[i]) > accentTarget + 1) continue;
+    tiles[i][4] = k++ % 3 === 2 ? 'deep' : 'blue';
+    accent += area(tiles[i]);
+  }
   return tiles;
 }
 
