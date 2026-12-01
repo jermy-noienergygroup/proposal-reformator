@@ -24,7 +24,41 @@ export function sentenceCase(s) {
 
 // ---------- brand pieces ----------
 
-const bars = (lg = false) => `<div class="noi-bars${lg ? ' noi-bars--lg' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
+// ---------- light bars: one row per page, varied ----------
+// Same height and total width every time (6 pills, 116px + gaps). Widths,
+// order and colours change. Green is the majority most of the time; now and
+// then blue leads. Seeded from the proposal and page, so a proposal always
+// comes out the same but its pages don't repeat each other.
+function seeded(str) {
+  let h = 2166136261;
+  for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h += 0x6d2b79f5;
+    let t = h;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export function barPattern(seed, { greenLed = false } = {}) {
+  const rnd = seeded(seed);
+  const TOTAL = 116, MIN = 6, MAX = 38;
+  let w;
+  for (let tries = 0; tries < 50; tries++) {
+    const raw = Array.from({ length: 6 }, () => 0.25 + rnd());
+    const sum = raw.reduce((a, b) => a + b, 0);
+    w = raw.map((r) => Math.round((r / sum) * TOTAL));
+    w[w.length - 1] += TOTAL - w.reduce((a, b) => a + b, 0);
+    if (w.every((x) => x >= MIN && x <= MAX)) break;
+  }
+  const r = rnd();
+  let blue = r < 0.12 ? 1 : r < 0.8 ? 2 : r < 0.93 ? 3 : 4; // ~1 in 5 rows is half blue or more
+  if (greenLed) blue = Math.min(blue, 2);
+  const idx = [0, 1, 2, 3, 4, 5].sort(() => rnd() - 0.5).slice(0, blue);
+  return w.map((width, i) => ({ width, color: idx.includes(i) ? 'blue' : 'green' }));
+}
+const bars = (seed, lg = false, opts) => `<div class="noi-bars${lg ? ' noi-bars--lg' : ''}" aria-hidden="true">${barPattern(seed, opts)
+  .map((p) => `<i style="width:${p.width}px" class="${p.color === 'blue' ? 'is-blue' : ''}"></i>`).join('')}</div>`;
 
 const ICONS = {
   leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
@@ -110,7 +144,7 @@ function shell(ctx, { eyebrow, title, body, cls = '' }) {
   <div class="pg-title">
     <div class="eyebrow">${esc(eyebrow ?? ctx.projectLine)}</div>
     <h1>${esc(title)}</h1>
-    ${bars(true)}
+    ${bars(ctx.model.meta.proposalNumber + '|' + title, true)}
   </div>
   <div class="pg-body">${body}</div>
   <footer class="pg-foot">
@@ -121,7 +155,7 @@ function shell(ctx, { eyebrow, title, body, cls = '' }) {
 }
 
 const stat = (label, value, { note = '', tone = '' } = {}) =>
-  `<div class="stat ${tone}"><div class="stat-eyebrow">${esc(label)}</div><div class="stat-value">${esc(value)}</div>${bars()}${note ? `<div class="stat-note">${esc(note)}</div>` : ''}</div>`;
+  `<div class="stat ${tone}"><div class="stat-eyebrow">${esc(label)}</div><div class="stat-value">${esc(value)}</div>${note ? `<div class="stat-note">${esc(note)}</div>` : ''}</div>`;
 
 function kvTable(rows, { totals = /^total (annual|savings|cost)/i } = {}) {
   return `<table class="kv">${rows.map((r) => `<tr class="${totals.test(r.label) ? 'is-total' : ''}"><th>${esc(r.label)}</th><td>${esc(r.value)}</td></tr>`).join('')}</table>`;
@@ -129,16 +163,51 @@ function kvTable(rows, { totals = /^total (annual|savings|cost)/i } = {}) {
 
 // ---------- pages ----------
 
+// The cover ceiling carries the project: the share of tiles switched on (green)
+// matches the energy reduction, plus one glow tile, the "switched on" moment.
+function dataTiles(reductionPct, seed) {
+  const rnd = seeded(seed);
+  const tiles = COVER_TILES.map(([c, r, w, h]) => [c, r, w, h, 'tile']);
+  const total = tiles.reduce((a, t) => a + t[2] * t[3], 0);
+  const target = Math.round((reductionPct / 100) * total);
+  const order = tiles.map((_, i) => i).sort(() => rnd() - 0.5);
+  let lit = 0;
+  for (const i of order) {
+    const area = tiles[i][2] * tiles[i][3];
+    if (Math.abs(lit + area - target) <= Math.abs(lit - target)) { tiles[i][4] = 'green'; lit += area; }
+  }
+  const small = order.find((i) => tiles[i][4] === 'green' && tiles[i][2] * tiles[i][3] === 2);
+  if (small != null) tiles[small][4] = 'glow';
+  return tiles;
+}
+
+const wholeDollars = (v) => {
+  const n = num(v);
+  return isNaN(n) ? '' : '$' + Math.round(n).toLocaleString('en-US');
+};
+
 function cover(ctx) {
   const m = ctx.model.meta;
   const c = m.customer;
+  const rows = ctx.model.summary?.sections.flatMap((s) => s.rows) || [];
+  const hi = ctx.model.summary?.highlights || [];
+  const annual = (hi.find((h) => /annual savings/i.test(h.label)) || rows.find((r) => /total annual savings/i.test(r.label)))?.value;
+  const reduction = rows.find((r) => /energy reduction/i.test(r.label))?.value || ctx.model.environment?.carbon;
+  const pct = num(reduction);
+  const tiles = isNaN(pct) ? COVER_TILES : dataTiles(pct, m.proposalNumber);
+  const headline = annual && num(annual) > 0 ? `Save ${wholeDollars(annual)} a year` : `LED lighting upgrade for ${c.company || 'your building'}`;
+  const sub = annual && num(annual) > 0 ? `LED lighting upgrade for ${c.company || 'your building'}` : '';
   return `<section class="page cover">
   <img class="cover-logo" src="${ctx.logo}" alt="NOI Energy Group">
-  ${tileGrid(COVER_TILES, 8, 10)}
-  <div class="cover-title${(c.company || '').length > 40 ? ' is-xlong' : (c.company || '').length > 14 ? ' is-long' : ''}">
+  <div class="cover-art">
+    ${tileGrid(tiles, 8, 10)}
+    ${isNaN(pct) ? '' : `<div class="cover-caption"><span class="cover-pct">${esc(reduction)}</span><span>less energy. The green tiles show the share of lighting energy this upgrade saves.</span></div>`}
+  </div>
+  <div class="cover-title">
     <div class="eyebrow">Lighting proposal</div>
-    <h1>LED lighting upgrade for ${esc(c.company || 'your building')}</h1>
-    ${bars(true)}
+    <h1>${annual && num(annual) > 0 ? `Save ${esc(wholeDollars(annual))}<br>a year` : esc(headline)}</h1>
+    ${sub ? `<p class="cover-sub">${esc(sub)}</p>` : ''}
+    ${bars(m.proposalNumber + '|cover', true, { greenLed: true })}
   </div>
   <div class="cover-meta">
     <div>
@@ -176,7 +245,6 @@ function letter(ctx) {
     ${L.closing ? `<p>${esc(L.closing)}</p>` : ''}
     <div class="sig">
       <div class="sig-name">${esc(meta.sender.name)}</div>
-      ${bars()}
       <p>${meta.sender.lines.map(esc).join('<br>')}</p>
     </div>
   </div>`;
@@ -195,7 +263,7 @@ function summary(ctx) {
   // highlights already covered by a table row (same or longer label) aren't repeated
   const extraHi = S.highlights.filter((h) => !used.has(h.label) && !S.sections.some((s) => s.rows.some((r) => r.label.toLowerCase().startsWith(h.label.toLowerCase()))));
   const stats = picks.filter(([p]) => p).map(([p, tone]) => stat(p.label, p.value, { tone: tone === 'green' ? 'is-green' : '' })).join('');
-  const cards = S.sections.map((s) => `<div class="card"><h3>${esc(sentenceCase(s.title))}</h3>${kvTable(s.rows)}</div>`).join('');
+  const cards = S.sections.map((s) => `<div class="plain"><h3>${esc(sentenceCase(s.title))}</h3>${kvTable(s.rows)}</div>`).join('');
   const body = `<div class="stats stats-4">${stats}</div>
     ${extraHi.length ? `<div class="card">${kvTable(extraHi)}</div>` : ''}
     <div class="grid-2">${cards}</div>`;
@@ -208,7 +276,7 @@ function cashFlow(ctx) {
     <thead><tr><th>Year</th>${C.header.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
     <tbody>${C.rows.map((r) => `<tr class="${/net|cum/i.test(r.label) ? 'is-total' : ''}"><th>${esc(r.label)}</th>${r.values.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table>`;
-  const body = `<div class="card"><h3>${esc(sentenceCase(C.title))}</h3>${table}</div>
+  const body = `<div class="plain"><h3>${esc(sentenceCase(C.title))}</h3>${table}</div>
     ${C.chart.length ? `<div class="card"><h3>${esc(sentenceCase(C.chartTitle.replace(/\s*chart$/i, '')))}</h3>${barChart(C.chart, { height: 380 })}</div>` : ''}`;
   return shell(ctx, { title: 'Cash flow analysis', body, cls: 'p-cash' });
 }
@@ -239,14 +307,13 @@ function environment(ctx) {
       ${E.trees ? card('tree', E.trees, 'Trees planted', '') : ''}
       ${E.cars ? card('car', E.cars, 'Cars removed', '') : ''}
     </div>
-    <div class="callout"><div class="eyebrow">Doing your part</div><p>${esc(E.text)}</p></div>
-    <div class="env-tiles">${tileStrip(12)}</div>`;
+    <div class="callout"><div class="eyebrow">Doing your part</div><p>${esc(E.text)}</p></div>`;
   return shell(ctx, { title: 'Environmental impact', body, cls: 'p-env' });
 }
 
 function formulas(ctx) {
   const F = ctx.model.formulas;
-  const body = `<div class="formulas">${F.sections.map((s) => `<div class="card f-card"><h3>${esc(s.title)}</h3>
+  const body = `<div class="formulas">${F.sections.map((s) => `<div class="plain f-card"><h3>${esc(s.title)}</h3>
     <dl>${s.rows.map((r) => `<div><dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd></div>`).join('')}</dl></div>`).join('')}</div>`;
   return shell(ctx, { title: 'Formulas and assumptions', body, cls: 'p-formulas' });
 }
@@ -279,7 +346,7 @@ function materialsPages(ctx) {
     const body = group.map((t) => {
       const cols = t.columns.map((c, i) => (t.keep[i] ? i : -1)).filter((i) => i >= 0);
       const numeric = (i) => /^(qty|watts|each|total|labor)$/i.test(t.columns[i]);
-      return `<div class="card"><h3>${esc(t.title)}${t.cont ? ' (continued)' : ''}</h3>
+      return `<div class="plain"><h3>${esc(t.title)}${t.cont ? ' (continued)' : ''}</h3>
       <table class="grid-table mat">
         <thead><tr>${cols.map((i) => `<th class="${numeric(i) ? 'num' : ''}">${esc(t.columns[i])}</th>`).join('')}</tr></thead>
         <tbody>${t.rows.map((r) => `<tr>${cols.map((i) => `<td class="${numeric(i) ? 'num' : ''}">${esc(r[i])}</td>`).join('')}</tr>`).join('')}

@@ -73,6 +73,7 @@
 .noi-bars i:nth-child(4) { width: 36px; }
 .noi-bars i:nth-child(5) { width: 8px; background: var(--brand-blue); }
 .noi-bars i:nth-child(6) { width: 16px; }
+.noi-bars i.is-blue { background: var(--brand-blue); }
 .noi-bars--lg i { height: 8px; }
 
 /* tiles */
@@ -85,6 +86,7 @@
 /* cards, stats, tables */
 .card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 20px; }
 .card h3 { font-size: 16px; line-height: 22px; font-weight: 600; margin-bottom: 10px; }
+.plain h3 { font-size: 16px; line-height: 22px; font-weight: 600; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 2px solid var(--ink); }
 .stats { display: grid; gap: 12px; }
 .stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stats-4 .stat { padding: 14px 12px 12px; }
@@ -145,8 +147,12 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 /* cover */
 .cover { padding: 48px var(--pad-x) 0; }
 .cover-logo { width: 190px; height: auto; }
-.cover .tilegrid { position: absolute; right: 48px; top: 48px; width: 360px; height: auto; }
-.cover-title { margin-top: 220px; width: 316px; display: flex; flex-direction: column; gap: 16px; }
+.cover-art { position: absolute; right: 48px; top: 48px; width: 360px; }
+.cover-art .tilegrid { width: 360px; height: auto; display: block; }
+.cover-caption { display: flex; gap: 10px; align-items: baseline; margin-top: 12px; font-size: 11.5px; line-height: 16px; color: var(--ink-muted); }
+.cover-pct { font: 700 22px/24px var(--font-display); color: var(--green-text); white-space: nowrap; }
+.cover-sub { margin: 0 !important; font-size: 16px; line-height: 23px; color: var(--ink-muted); }
+.cover-title { margin-top: 250px; width: 316px; display: flex; flex-direction: column; gap: 16px; }
 .cover-title.is-long h1 { font-size: 34px; line-height: 39px; }
 .cover-title.is-xlong h1 { font-size: 28px; line-height: 33px; }
 .cover-title h1 { font-size: 44px; line-height: 48px; letter-spacing: -0.02em; font-weight: 700; }
@@ -165,16 +171,19 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 
 /* environment */
 .env-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.env { background: var(--surface-sunken); border-radius: var(--radius-lg); padding: 24px 20px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.env { background: var(--surface-sunken); border-radius: var(--radius-lg); padding: 40px 24px 36px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .env .icon { width: 36px; height: 36px; color: var(--link); }
 .env.is-green .icon, .env.is-green .stat-value { color: var(--green-text); }
-.env .stat-value { font-size: 52px; line-height: 56px; }
+.env .icon { width: 44px; height: 44px; }
+.env .stat-value { font-size: 68px; line-height: 72px; }
+.p-env .pg-body { gap: 24px; }
+.p-env .callout p { font-size: 16px; line-height: 26px; }
 .env-tiles { margin-top: auto; }
 .env-tiles .tilegrid { width: 100%; height: auto; }
 
 /* formulas */
 .formulas { columns: 2; column-gap: 16px; }
-.f-card { break-inside: avoid; margin-bottom: 14px; padding: 14px 16px; }
+.f-card { break-inside: avoid; margin-bottom: 18px; padding: 0; }
 .f-card h3 { font-size: 14px; margin-bottom: 6px; }
 .f-card dl { margin: 0; font-size: 10.5px; line-height: 14.5px; }
 .f-card dl > div { padding: 5px 0; border-bottom: 1px solid var(--line); }
@@ -194,7 +203,9 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 .sign-field span { font-size: 11px; color: var(--ink-muted); }
 .sign-line { border-bottom: 1.5px solid var(--ink); height: 1px; margin-bottom: 6px; }
 .has-end { padding-bottom: 130px; }
-.has-end .pg-title { margin: 16px 0 16px; }
+.p-terms .pg-title { margin: 12px 0 14px; gap: 8px; }
+.p-terms .pg-title h1 { font-size: 28px; line-height: 34px; }
+.p-terms .terms-list { gap: 7px; }
 .end-band { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: var(--deep); color: var(--on-deep); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--pad-x); }
 .end-band img { height: 44px; width: auto; }
 .end-band div { display: flex; gap: 22px; font-size: 12px; }
